@@ -5,6 +5,6 @@
  * Never put a secret key (sb_secret_...) or the service_role key here.
  */
 window.CBK_CONFIG = {
-  url: "https://jroczzuxgwbfsbebfxmf.supabase.co",
-  anonKey: "sb_publishable_mf3ooedbK2KRuD3EHeK9Nw_Kqd7HY_Y"
+  url: "https://YOUR-PROJECT-ID.supabase.co",
+  anonKey: "YOUR-PUBLISHABLE-KEY"
 };

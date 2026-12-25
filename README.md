@@ -83,6 +83,24 @@ Netlify・Cloudflare Pages・GitHub Pages など、静的ファイルを置け�
 claude.ai 上の旧ページで曲表を引き継ぐ場合は、旧ページの「管理」タブにある「現在の曲表をCSVで保存」で書き出し、このアプリで取り込む。
 （旧ページには作譜者の列が入っていない曲があります。必要なら、CSVに作譜者を足してから取り込んでください。）
 
+## 既存のSupabaseに「単曲ランキング」を追加する
+
+すでに `schema.sql` を実行済みの場合は、SQL Editor で次を実行してください（スコアを全員が読めるようにする設定です）。
+
+```sql
+drop policy if exists scores_own    on public.scores;
+drop policy if exists scores_read   on public.scores;
+drop policy if exists scores_insert on public.scores;
+drop policy if exists scores_update on public.scores;
+drop policy if exists scores_delete on public.scores;
+create policy scores_read   on public.scores for select to authenticated using (true);
+create policy scores_insert on public.scores for insert to authenticated with check (user_id = auth.uid());
+create policy scores_update on public.scores for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy scores_delete on public.scores for delete to authenticated using (user_id = auth.uid());
+```
+
+これでログイン中の全員が、他の人の曲ごとのスコアを見られます（書き換えは本人だけ）。
+
 ## 権限
 
 | | 管理者 | プレイヤー |

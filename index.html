@@ -62,7 +62,7 @@ tr:last-child td{border-bottom:0}
 th.n,td.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
 td.t{min-width:0;overflow-wrap:anywhere}
 td.t small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
-.rk{font-family:var(--f-num);color:var(--muted);width:2.4em}
+.songboard{margin-top:16px}.bh{font-size:15px;margin:0 0 8px}.rk{font-family:var(--f-num);color:var(--muted);width:2.4em}
 .row{cursor:pointer}
 .row:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
 .row.open td{background:color-mix(in srgb,var(--cyan) 8%,var(--surface))}
@@ -164,7 +164,7 @@ const LAMP_SHORT={clear:"クリア",fc:"FC",ap:"全良"};
 /* ---- state ---- */
 const S={db:null,dl:null,uid:null,isAdmin:false,songs:new Map(),scores:new Map(),
   tab:"rate",topN:30,q:"",charter:"",unplayed:false,sort:"level-desc",open:null,show:100,
-  authMode:"login",cfgMissing:false,ready:false,songsLoaded:false,scoresLoaded:false,songsDef:false,scoresDef:false,players:new Map(),playersLoaded:false,myPlayer:null,myLoaded:false,nameDraft:null,syncKey:"",delArm:null,csv:null};
+  authMode:"login",cfgMissing:false,ready:false,songsLoaded:false,scoresLoaded:false,songsDef:false,scoresDef:false,players:new Map(),playersLoaded:false,myPlayer:null,myLoaded:false,nameDraft:null,syncKey:"",delArm:null,csv:null,board:new Map(),boardId:null,boardOff:null,boardLoaded:false,boardErr:false};
 
 function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},3200)}
 
@@ -387,7 +387,7 @@ function renderSongsShell(){
 function renderSongsList(){
   const box=$("#songs-list");if(!box)return;
   if(!S.songsLoaded){box.innerHTML=`<div class="panel"><div class="empty">読み込み中…</div></div>`;return}
-  if(!S.songs.size){box.innerHTML=noSongs();return}
+  if(!S.songs.size){box.innerHTML=noSongs();boardStop();return}
   let all=rows();
   const gs=[...new Set(all.map(r=>r.charter).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));
   const g=$("#charter");
@@ -414,6 +414,7 @@ function renderSongsList(){
   h+=`</tbody></table></div>`;
   if(all.length>shown.length)h+=`<div style="text-align:center;margin-top:12px"><button class="btn" id="more">さらに表示（残り${all.length-shown.length}曲）</button></div>`;
   box.innerHTML=h;
+  syncBoard();
 }
 function editorHTML(r){
   const can=!!S.uid&&!!S.db&&r.notes>0;
@@ -428,7 +429,53 @@ function editorHTML(r){
       <button class="btn" type="button" data-act="close">閉じる</button>
       ${S.uid&&S.db&&r.ex!=null?`<button class="btn danger" type="button" data-act="delscore">記録を消す</button>`:""}
       ${S.isAdmin?`<button class="btn danger" type="button" data-act="delsong">${S.delArm===r.id?"もう一度押すと曲を削除":"曲を削除"}</button>`:""}
-    </div></form>`;
+    </div></form><div id="song-board" class="songboard"></div>`;
+}
+/* 単曲ランキング: 開いている曲について、全員分のスコアを読んで曲レート順に並べる */
+function boardStop(){
+  if(S.boardOff){try{S.boardOff()}catch(e){}}
+  S.boardOff=null;S.boardId=null;S.board=new Map();S.boardLoaded=false;S.boardErr=false;
+}
+function syncBoard(){
+  if(S.boardId!==S.open){
+    boardStop();
+    if(S.open&&S.db&&S.uid){
+      const id=S.open;S.boardId=id;
+      S.boardOff=S.db.collection("board/"+id).onSnapshot(snap=>{
+        if(S.boardId!==id)return;
+        S.board=new Map(snap.docs.map(d=>[d.id,d.data()]));S.boardLoaded=true;S.boardErr=false;renderBoard();
+      },err=>{if(S.boardId!==id)return;S.boardLoaded=true;S.boardErr=true;renderBoard()});
+    }
+  }
+  renderBoard();
+}
+function renderBoard(){
+  const box=$("#song-board");if(!box)return;
+  const s=S.open&&S.songs.get(S.open);
+  if(!s||!S.db||!S.uid){box.innerHTML="";return}
+  if(!S.boardLoaded){box.innerHTML=`<p class="sub">この曲のランキングを読み込み中…</p>`;return}
+  if(S.boardErr){box.innerHTML=`<p class="sub">この曲のランキングを読み込めませんでした。</p>`;return}
+  const n=+s.notes||0,lv=+s.level||0;
+  const list=[];
+  S.board.forEach((d,uid)=>{
+    const ex=d&&isFinite(d.ex)?+d.ex:null;
+    if(ex==null||!(n>0))return;
+    const ach=Math.min(1,ex/(2*n)),b=d.pg!=null?bonusOf(n,+d.pg,+d.gr||0):0;
+    const p=S.players.get(uid);
+    list.push({uid,name:String(p&&p.name||"")||"名前未登録",ex,ach,rate:rateOf(lv,ach,b),lamp:LAMPS[d.lamp]?d.lamp:""});
+  });
+  list.sort((a,b)=>b.rate-a.rate||b.ex-a.ex||a.name.localeCompare(b.name,"ja"));
+  let prev=null,rank=0;
+  list.forEach((x,i)=>{const k=x.rate.toFixed(6);if(k!==prev){rank=i+1;prev=k}x.rank=rank});
+  if(!list.length){box.innerHTML=`<h3 class="bh">この曲のランキング</h3><p class="sub">まだ記録がありません。最初に記録してみましょう。</p>`;return}
+  const TOP=10,me=list.find(x=>x.uid===S.uid);
+  const show=list.slice(0,TOP);
+  if(me&&!show.includes(me))show.push(me);
+  box.innerHTML=`<h3 class="bh">この曲のランキング <span class="muted">（${list.length}人が記録）</span></h3>
+    <div class="tablewrap"><table><thead><tr><th>順位</th><th>プレイヤー</th><th class="n">達成率</th><th class="n">レート</th><th>状況</th></tr></thead><tbody>
+    ${show.map(x=>`<tr class="${x.uid===S.uid?"me":""}"><td class="rk">${x.rank}</td><td class="t">${esc(x.name)}${x.uid===S.uid?` <span class="pill hi">あなた</span>`:""}</td><td class="n">${pct(x.ach)}</td><td class="n"><b>${x.rate.toFixed(2)}</b></td><td>${x.lamp?esc(LAMP_SHORT[x.lamp]):"－"}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="sub">上位${TOP}人と、あなたの順位を表示しています。記録した人の成績は、ログイン中の全員に見えます。</p>`;
 }
 function parseCount(v,optional){
   const t=zen(v).replace(/[,\s]/g,"");
@@ -739,7 +786,7 @@ document.addEventListener("submit",async e=>{
 });
 function setTab(t){
   if(!TABS().some(x=>x[0]===t))t="rate";
-  S.tab=t;S.open=null;
+  S.tab=t;S.open=null;boardStop();
   try{if(location.hash!=="#"+t)history.replaceState(null,"","#"+t)}catch(e){}
   renderTab();window.scrollTo(0,0);
 }

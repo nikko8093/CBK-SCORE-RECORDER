@@ -5,6 +5,7 @@
  *   songs/<id>                  -> songs(id, data)
  *   players/<userId>            -> players(id, data)
  *   data/users/<userId>/<song>  -> scores(user_id, song_id, data)
+ *   board/<song>                -> scores of every user for one song (read only, for the per-song ranking)
  * Access control is NOT done here. It is done by the row level security policies in supabase/schema.sql.
  */
 (function () {
@@ -27,6 +28,8 @@
     if (p[0] === "players" && p.length <= 2) return { t: "players", idcol: "id", fixed: {}, id: p[1], conflict: "id" };
     if (p[0] === "data" && p[1] === "users" && p.length >= 3 && p.length <= 4)
       return { t: "scores", idcol: "song_id", fixed: { user_id: p[2] }, id: p[3], conflict: "user_id,song_id" };
+    if (p[0] === "board" && p.length >= 2 && p.length <= 3)
+      return { t: "scores", idcol: "user_id", fixed: { song_id: p[1] }, id: p[2], conflict: "user_id,song_id" };
     throw new Error("unsupported path: " + path);
   }
 
