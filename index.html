@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>CBK SCORE RECORDER</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: sticky header + tab bar, one centered column. Hero rate with a skewed-cell gauge, then dense tables. */
+:root{
+  --bg:#F2F3F7; --surface:#FFFFFF; --fg:#161827; --muted:#626880; --line:#DCDFEA;
+  --accent:#0B8FD0; --accent-ink:#FFFFFF; --cyan:#6B58E0; --good:#1E8E5A; --warn:#A8650F; --bad:#C0392B;
+  --cell:#E4E7F0;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  --f-num:"Chakra Petch","Zen Kaku Gothic New",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F111A; --surface:#181B28; --fg:#ECEEF6; --muted:#9AA1B8; --line:#2A2E40;
+  --accent:#5CC8F5; --accent-ink:#04202E; --cyan:#A99BFF; --good:#4CC38A; --warn:#E5B45A; --bad:#F0786B; --cell:#262A3B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F111A; --surface:#181B28; --fg:#ECEEF6; --muted:#9AA1B8; --line:#2A2E40;
+  --accent:#5CC8F5; --accent-ink:#04202E; --cyan:#A99BFF; --good:#4CC38A; --warn:#E5B45A; --bad:#F0786B; --cell:#262A3B; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:940px;margin:0 auto}
+h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-top:14px;border-bottom:1px solid var(--line)}
+.bar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--f-num);font-weight:700;font-size:20px;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:10px;height:18px;background:var(--accent);transform:skewX(-14deg)}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:2px 10px;border-radius:99px;background:var(--surface)}
+.chip.admin{color:var(--accent);border-color:var(--accent)}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:var(--muted);font-weight:700;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{padding-top:20px;display:flex;flex-direction:column;gap:24px}
+.banner{border:1px solid var(--warn);color:var(--warn);background:var(--surface);padding:10px 14px;border-radius:8px;font-size:14px}
+.eyebrow{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.big{font-family:var(--f-num);font-weight:700;font-size:64px;line-height:1.05;font-variant-numeric:tabular-nums;margin:4px 0 10px}
+.gauge{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;max-width:380px}
+.gauge span{height:14px;background:var(--cell);transform:skewX(-14deg)}
+.gauge span.on{background:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin:8px 0 0}
+.stats{display:grid;grid-template-columns:1fr;gap:10px;align-content:start}
+.stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.stat b{font-family:var(--f-num);font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.sec-head h2{font-size:17px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;letter-spacing:.06em;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th.n,td.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.t{min-width:0;overflow-wrap:anywhere}
+td.t small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.rk{font-family:var(--f-num);color:var(--muted);width:2.4em}
+.row{cursor:pointer}
+.row:hover td{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.row.open td{background:color-mix(in srgb,var(--cyan) 8%,var(--surface))}
+.pill{display:inline-block;font-family:var(--f-num);font-size:11px;font-weight:600;padding:0 7px;border-radius:4px;border:1px solid var(--line);margin-left:6px;vertical-align:1px;color:var(--muted)}
+.pill.hi{color:var(--accent);border-color:var(--accent)}
+.pill.lamp-ap{color:var(--accent);border-color:var(--accent)}
+.pill.lamp-fc{color:var(--cyan);border-color:var(--cyan)}
+.pill.lamp-fail{color:var(--bad);border-color:var(--bad)}
+.gain{color:var(--good);font-weight:600}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:8px}
+.filters label.chk{display:flex;align-items:center;gap:8px;font-size:14px}
+input[type=text],input[type=search],input:not([type]),select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;padding:4px 0}
+.editor label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
+.editor .prev{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.editor .prev b{font-family:var(--f-num);color:var(--fg);font-size:18px}
+.editor .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:17px}
+.modes{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.modes label{display:flex;gap:6px;align-items:center}
+.muted{color:var(--muted)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}
+.errs{font-size:13px;color:var(--bad);margin:0;padding-left:1.2em}
+.review{border:1px solid var(--accent);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.rv-acts{display:flex;gap:8px;flex-wrap:wrap}
+.me td{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.namecard{padding:14px;gap:8px}
+.namecard label{font-size:12px;font-weight:700;color:var(--muted)}
+.namerow{display:flex;gap:8px;flex-wrap:wrap}
+.namerow input{flex:1 1 180px}
+.loginbox input[type=email],.loginbox input[type=password]{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.loginbox label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.btn.small{padding:2px 10px;font-size:12px}
+.loginbox{max-width:460px;margin:40px auto 0;gap:14px}
+.loginbox h1{font-size:22px}
+.loginbox ol{margin:0;padding-left:1.3em;color:var(--muted);font-size:14px}
+.loginbox a.btn{text-decoration:none;text-align:center;display:inline-block;color:var(--accent-ink)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--cell);padding:1px 5px;border-radius:4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+@media (max-width:600px){
+  .hero{grid-template-columns:minmax(0,1fr);padding:16px}
+  .big{font-size:56px}
+  .filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .filters .q{grid-column:1/-1}
+  th,td{padding:8px 8px}
+}
+@media (prefers-reduced-motion:no-preference){.gauge span{transition:background .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="bar-top">
+      <div class="brand"><i></i>CBK SCORE RECORDER</div>
+      <div class="hdr-right"><span class="chip" id="who">読み込み中</span><button class="btn small" id="logout" type="button" hidden>ログアウト</button></div>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+  </header>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.104.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="adapter.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const zen=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．。]/g,".").replace(/[，、]/g,",");
+
+/* ---- rating model ---- */
+/* 達成率 = EXスコア / (総ノーツ数 x 2)。EXスコア = 良x2 + 可x1 + 不可x0 */
+const AAA=8/9-1e-9;
+/* 曲レート = 定数 x 達成率 + ボーナス。ボーナスは全良(+2.0)と不可0(+1.0)のときだけ */
+function bonusOf(n,pg,gr){
+  if(!(n>0))return 0;
+  if(pg===n)return 2;
+  if(pg+gr===n)return 1;
+  return 0;
+}
+function rateOf(c,a,bonus){return c*a+(bonus||0)}
+const bonusTag=b=>b===2?'<span class="pill hi">全良</span>':b===1?'<span class="pill lamp-fc">不可0</span>':"";
+function gradeOf(a){return a>=1-1e-9?"MAX":a>=AAA?"AAA":a>=7/9-1e-9?"AA":a>=6/9-1e-9?"A":a>=5/9-1e-9?"B":"C"}
+const pct=a=>(a*100).toFixed(2)+"%";
+const LAMPS={"":"未プレイ・ノルマ落ち",clear:"クリア",fc:"フルコンボ",ap:"全良"};
+const LAMP_SHORT={clear:"クリア",fc:"FC",ap:"全良"};
+
+/* ---- state ---- */
+const S={db:null,dl:null,uid:null,isAdmin:false,songs:new Map(),scores:new Map(),
+  tab:"rate",topN:30,q:"",charter:"",unplayed:false,sort:"level-desc",open:null,show:100,
+  authMode:"login",cfgMissing:false,ready:false,songsLoaded:false,scoresLoaded:false,songsDef:false,scoresDef:false,players:new Map(),playersLoaded:false,myPlayer:null,myLoaded:false,nameDraft:null,syncKey:"",delArm:null,csv:null};
+
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},3200)}
+
+function rows(){
+  const out=[];
+  S.songs.forEach((s,id)=>{
+    const sc=S.scores.get(id);
+    const n=+s.notes||0,lv=+s.level||0;
+    const ex=sc&&isFinite(sc.ex)?+sc.ex:null;
+    const ach=(ex!=null&&n>0)?Math.min(1,ex/(2*n)):null;
+    const bonus=ach!=null&&sc&&sc.pg!=null?bonusOf(n,+sc.pg,+sc.gr||0):0;
+    out.push({id,title:s.title,artist:s.artist||"",charter:s.charter||"",diff:s.diff||"",level:lv,notes:n,
+      ex,pg:sc&&sc.pg!=null?+sc.pg:null,gr:sc&&sc.gr!=null?+sc.gr:null,ach,
+      lamp:sc&&LAMPS[sc.lamp]?sc.lamp:"",bonus,rate:ach!=null?rateOf(lv,ach,bonus):null});
+  });
+  return out;
+}
+function summary(){
+  const all=rows(),played=all.filter(r=>r.rate!=null);
+  const D=S.topN;
+  const best=played.slice().sort((a,b)=>b.rate-a.rate).slice(0,S.topN);
+  const overall=best.reduce((a,r)=>a+r.rate,0)/D;
+  const ceil=all.map(r=>r.level+2).sort((a,b)=>b-a).slice(0,S.topN).reduce((a,v)=>a+v,0)/D;
+  const thr=best.length>=S.topN?best[best.length-1].rate:0;
+  const bestIds=new Set(best.map(r=>r.id));
+  /* 実力から見込みを出す: ベスト枠の平均達成率と平均定数を基準に、定数が1上がるごとに達成率が2%下がると見なす */
+  let targets=[],ability=null;
+  if(best.length>=3){
+    const ab=best.reduce((x,r)=>x+r.ach,0)/best.length,lb=best.reduce((x,r)=>x+r.level,0)/best.length;
+    ability={ab,lb};
+    targets=all.map(r=>{
+      const exp=Math.min(0.995,Math.max(0.3,ab-0.02*(r.level-lb)));
+      const expRate=r.level*exp;
+      const from=bestIds.has(r.id)?r.rate:Math.max(thr,r.rate||0);
+      const need=r.level>0?Math.min(1,(from+0.005)/r.level):1;
+      return {r,exp,need,gain:(expRate-from)/D};
+    }).filter(x=>x.gain>0.0005&&x.need<x.exp).sort((x,y)=>y.gain-x.gain).slice(0,5);
+  }
+  const avg=played.length?played.reduce((a,r)=>a+r.ach,0)/played.length:0;
+  return {all,played,best,overall,ceil,targets,ability,avg,D,
+    splus:played.filter(r=>r.ach>=AAA).length};
+}
+
+/* ---- rendering ---- */
+let pending=false;
+function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;renderData()})}
+const TABS=()=>[["rate","マイページ"],["songs","曲一覧"],["rank","ランキング"]].concat(S.isAdmin?[["admin","管理"]]:[]);
+
+function renderChrome(){
+  const w=$("#who");
+  if(!S.ready){w.textContent="読み込み中";w.className="chip"}
+  else if(!S.db){w.textContent="未ログイン";w.className="chip"}
+  else if(!S.uid){w.textContent="未ログイン";w.className="chip"}
+  else if(S.isAdmin){w.textContent="管理者";w.className="chip admin"}
+  else{w.textContent="プレイヤー";w.className="chip"}
+  const lo=$("#logout");if(lo)lo.hidden=!S.uid;
+  $("#tabs").innerHTML=gated()?"":TABS().map(t=>`<button class="tab" role="tab" data-tab="${t[0]}" aria-selected="${S.tab===t[0]}">${t[1]}</button>`).join("");
+}
+/* ログインはメールアドレスとパスワード(Supabase Auth)。ログインしていないとデータを読めないので、ログイン画面だけを出す */
+async function doAuth(){
+  const email=($("#auth-email").value||"").trim(),pass=$("#auth-pass").value||"",msg=$("#auth-msg");
+  const say=(t,ok)=>{msg.textContent=t;msg.style.color=ok?"var(--fg)":"var(--bad)"};
+  if(!/^\S+@\S+\.\S+$/.test(email)){say("メールアドレスを入力してください。");return}
+  if(pass.length<8){say("パスワードは8文字以上にしてください。");return}
+  say("");
+  const btn=$("#auth-submit");btn.disabled=true;
+  const r=S.authMode==="signup"?await window.CBK.signUp(email,pass):await window.CBK.signIn(email,pass);
+  btn.disabled=false;
+  if(r.error){say(r.error);return}
+  if(r.pending){say("確認メールを送りました。メールのリンクを開いてから、ログインしてください。",true);return}
+  location.reload();
+}
+function gated(){return S.ready&&!(S.db&&S.uid)}
+function loginHTML(){
+  if(S.cfgMissing)return `<section class="panel loginbox"><h1>設定が必要です</h1>
+    <p style="margin:0">config.js に Supabase の URL と anon key を入れてください。手順は README にあります。</p></section>`;
+  const su=S.authMode==="signup";
+  return `<form class="panel loginbox" id="authform" novalidate>
+    <h1>${su?"新規登録":"ログイン"}</h1>
+    <div><label for="auth-email">メールアドレス</label><input id="auth-email" type="email" autocomplete="email" inputmode="email"></div>
+    <div><label for="auth-pass">パスワード（8文字以上）</label><input id="auth-pass" type="password" autocomplete="${su?"new-password":"current-password"}"></div>
+    <p id="auth-msg" class="sub" style="margin:0;color:var(--bad)" role="alert"></p>
+    <button class="btn primary" id="auth-submit" type="submit">${su?"登録する":"ログイン"}</button>
+    <button class="btn" id="auth-toggle" type="button">${su?"アカウントをお持ちの方はログイン":"はじめての方は新規登録"}</button>
+  </form>`;
+}
+function banner(){
+  if(!S.ready)return "";
+  if(!S.db)return `<div class="banner">データベースに接続できません。時間をおいて開き直してください。</div>`;
+  if(!S.uid)return `<div class="banner">ログインするとスコアを記録できます。</div>`;
+  return "";
+}
+function renderTab(){
+  if(!TABS().some(t=>t[0]===S.tab))S.tab="rate";
+  renderChrome();
+  const app=$("#app");
+  if(gated()){app.innerHTML=loginHTML();return}
+  app.innerHTML=banner()+`<div id="namebox"></div><div id="view"></div>`;
+  renderNameBox();
+  if(S.tab==="rate")renderRate();
+  else if(S.tab==="songs")renderSongsShell();
+  else if(S.tab==="rank")renderRank();
+  else renderAdminShell();
+}
+function renderData(){
+  renderChrome();
+  if(gated())return;
+  if(S.tab==="rate")renderRate();
+  else if(S.tab==="songs")renderSongsList();
+  else if(S.tab==="rank")renderRank();
+  else if(S.tab==="admin"){renderAdminStats();renderAdminPlayers()}
+  renderNameBox();
+  syncPlayer();
+}
+
+/* プレイヤー名とランキング: 各自が players/<自分のID> に名前とレートを書き、全員が読む */
+function renderNameBox(){
+  const b=$("#namebox");if(!b)return;
+  if(document.activeElement&&document.activeElement.id==="pname"&&b.contains(document.activeElement))return;
+  if(!(S.tab==="rate"||S.tab==="rank")||!S.ready||!S.db||!S.uid){b.innerHTML="";return}
+  const cur=S.myPlayer&&S.myPlayer.name?String(S.myPlayer.name):"";
+  const val=S.nameDraft!=null?S.nameDraft:cur;
+  b.innerHTML=`<form class="panel namecard" id="nameform" novalidate>
+    <label for="pname">プレイヤー名（ランキングに表示されます）</label>
+    <div class="namerow"><input id="pname" maxlength="20" autocomplete="off" placeholder="20文字まで" value="${esc(val)}"><button class="btn primary" type="submit">${cur?"変更する":"登録する"}</button></div>
+    <p class="sub" style="margin:0">${cur?`現在の名前: ${esc(cur)}`:"名前を登録するとランキングに参加できます。"}。名前とレートはこのページを開いた全員に見えます。</p></form>`;
+}
+async function saveName(){
+  const raw=($("#pname").value||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,20);
+  if(!raw){toast("名前を入力してください");return}
+  if(!S.db||!S.uid){toast("ログインすると名前を登録できます");return}
+  const m=summary();
+  try{
+    await S.db.doc("players/"+S.uid).set({name:raw,rate:Math.round(m.overall*1000)/1000,played:m.played.length,total:m.all.length,updatedAt:Date.now()});
+    S.nameDraft=null;toast("名前を保存しました");
+  }catch(err){toast(err&&err.code==="invalid_argument"?"ランキングに参加する権限がありません。":"保存できませんでした。もう一度お試しください。")}
+  const ae=document.activeElement;if(ae&&ae.id==="pname")ae.blur();
+  renderNameBox();
+}
+let syncing=false;
+/* スコアや曲表が変わったときだけ、自分のレートをランキング用のデータに反映する */
+async function syncPlayer(){
+  if(!S.db||!S.uid||syncing)return;
+  if(!(S.songsDef&&S.scoresDef&&S.myLoaded&&S.songs.size))return;
+  const me=S.myPlayer,name=me&&me.name?String(me.name):"";
+  if(!name)return;
+  const m=summary(),rate=Math.round(m.overall*1000)/1000,played=m.played.length,total=m.all.length;
+  if(me.rate===rate&&me.played===played&&me.total===total)return;
+  const key=[rate,played,total].join("|");
+  if(S.syncKey===key)return;
+  S.syncKey=key;syncing=true;
+  try{await S.db.doc("players/"+S.uid).update({rate,played,total,updatedAt:Date.now()})}catch(e){}
+  syncing=false;
+}
+function renderRank(){
+  const v=$("#view");if(!v)return;
+  if(!S.db){v.innerHTML="";return}
+  if(!S.playersLoaded){v.innerHTML=`<div class="panel"><div class="empty">読み込み中…</div></div>`;return}
+  const list=[...S.players.entries()].map(([id,p])=>({id,name:String(p&&p.name||""),rate:+(p&&p.rate),played:+(p&&p.played)||0,total:+(p&&p.total)||0}))
+    .filter(x=>x.name&&isFinite(x.rate)).sort((a,b)=>b.rate-a.rate||b.played-a.played||a.name.localeCompare(b.name,"ja"));
+  if(!list.length){v.innerHTML=`<div class="panel"><div class="empty"><b>まだ参加者がいません</b>${S.uid?"上の欄に名前を入れると、ランキングに表示されます。":"ログインして名前を登録すると、ランキングに表示されます。"}</div></div>`;return}
+  let prev=null,rank=0;
+  const rows=list.map((x,i)=>{if(prev===null||x.rate!==prev){rank=i+1;prev=x.rate}return Object.assign({rank},x)});
+  v.innerHTML=`<section><div class="sec-head"><h2>レートランキング</h2><span class="muted" style="font-size:13px">ベスト${S.topN}曲の平均 ・ ${list.length}人</span></div>
+    <div class="tablewrap"><table><thead><tr><th>順位</th><th>プレイヤー</th><th class="n">レート</th><th class="n">登録曲数</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr class="${x.id===S.uid?"me":""}"><td class="rk">${x.rank}</td><td class="t">${esc(x.name)}${x.id===S.uid?` <span class="pill hi">あなた</span>`:""}</td><td class="n"><b>${x.rate.toFixed(2)}</b></td><td class="n">${x.played} / ${x.total}</td></tr>`).join("")}
+    </tbody></table></div><p class="sub">レートは各自のスコアから計算し、本人がページを開いたときに更新されます。</p></section>`;
+}
+
+function noSongs(){
+  return `<div class="panel"><div class="empty"><b>曲表がまだありません</b>${S.isAdmin?"「管理」タブからCSVをアップロードしてください。":"管理者が曲表をアップロードするまでお待ちください。"}</div></div>`;
+}
+function renderRate(){
+  const v=$("#view");if(!v)return;
+  if(!S.songsLoaded){v.innerHTML=`<div class="panel"><div class="empty">読み込み中…</div></div>`;return}
+  if(!S.songs.size){v.innerHTML=noSongs();return}
+  const m=summary();
+  const filled=m.ceil>0?Math.min(20,Math.round(m.overall/m.ceil*20)):0;
+  const cells=Array.from({length:20},(_,i)=>`<span class="${i<filled?"on":""}"></span>`).join("");
+  let html=`<section class="hero">
+    <div><div class="eyebrow">RATE ・ ベスト${S.topN}曲の平均</div>
+      <div class="big">${m.overall.toFixed(2)}</div>
+      <div class="gauge" aria-hidden="true">${cells}</div>
+      <p class="sub">この曲表での上限 ${m.ceil.toFixed(2)}（全曲で全良の場合）</p><p class="sub" style="margin-top:2px">曲レート = 定数 × 達成率 ＋ ボーナス（全良 +2.0 / 不可0 +1.0）</p></div>
+    <div class="stats">
+      <div class="stat"><span>登録済み</span><b>${m.played.length} / ${m.all.length}曲</b></div>
+      <div class="stat"><span>平均達成率</span><b>${m.played.length?pct(m.avg):"—"}</b></div>
+      <div class="stat"><span>AAA以上（88.9%〜）</span><b>${m.splus}曲</b></div>
+    </div></section>`;
+  if(!m.played.length){
+    html+=`<div class="panel"><div class="empty"><b>スコアを登録するとレートが出ます</b>${S.uid?`<button class="btn primary" data-tab="songs" style="margin-top:10px">曲一覧へ</button>`:"ログインしてください。"}</div></div>`;
+  }else{
+    html+=`<section><div class="sec-head"><h2>ベスト枠</h2><span class="muted" style="font-size:13px">曲レートの高い順</span></div>
+      <div class="tablewrap"><table><thead><tr><th>#</th><th>曲</th><th class="n">定数</th><th class="n">達成率</th><th class="n">レート</th></tr></thead><tbody>
+      ${m.best.map((r,i)=>`<tr><td class="rk">${i+1}</td><td class="t">${esc(r.title)}<small>${esc([r.diff,r.charter?"作譜: "+r.charter:""].filter(Boolean).join(" ・ "))}</small></td><td class="n">${r.level.toFixed(1)}</td><td class="n">${pct(r.ach)}<span class="pill${r.ach>=AAA?" hi":""}">${gradeOf(r.ach)}</span></td><td class="n"><b>${r.rate.toFixed(2)}</b>${bonusTag(r.bonus)}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+    if(m.targets.length)html+=`<section><div class="sec-head"><h2>狙い目</h2><span class="muted" style="font-size:13px">今の実力（ベスト枠の平均達成率 ${pct(m.ability.ab)}）で更新が見込める曲</span></div>
+      <div class="tablewrap"><table><thead><tr><th>曲</th><th class="n">定数</th><th class="n">現在</th><th class="n">更新ライン</th><th class="n">見込み</th><th class="n">全体レート</th></tr></thead><tbody>
+      ${m.targets.map(x=>`<tr><td class="t">${esc(x.r.title)}<small>${esc([x.r.diff,x.r.charter?"作譜: "+x.r.charter:""].filter(Boolean).join(" ・ "))}</small></td><td class="n">${x.r.level.toFixed(1)}</td><td class="n">${x.r.ach==null?"未プレイ":pct(x.r.ach)}</td><td class="n">${pct(x.need)}</td><td class="n">${pct(x.exp)}</td><td class="n gain">+${x.gain.toFixed(3)}</td></tr>`).join("")}
+      </tbody></table></div><p class="sub">更新ライン: この達成率を超えるとベスト枠が更新されます。見込み: 定数が1上がるごとに達成率が2%下がる想定の目安です。</p></section>`;
+  }
+  v.innerHTML=html;
+}
+
+/* songs tab */
+function renderSongsShell(){
+  const v=$("#view");
+  v.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px">
+    <div class="filters">
+      <div class="q"><input id="q" type="search" placeholder="曲名・アーティスト・作譜者で検索" aria-label="検索" value="${esc(S.q)}"></div>
+      <select id="charter" aria-label="作譜者"></select>
+      <select id="sort" aria-label="並び順">
+        ${[["level-desc","定数が高い順"],["level-asc","定数が低い順"],["title","曲名順"],["ach-desc","達成率が高い順"],["rate-desc","曲レートが高い順"]].map(o=>`<option value="${o[0]}"${S.sort===o[0]?" selected":""}>${o[1]}</option>`).join("")}
+      </select>
+    </div>
+    <label class="chk" style="display:flex;gap:8px;align-items:center;font-size:14px"><input id="unplayed" type="checkbox"${S.unplayed?" checked":""}> 未登録の曲だけ表示</label>
+    <div id="songs-list"></div></div>`;
+  renderSongsList();
+}
+function renderSongsList(){
+  const box=$("#songs-list");if(!box)return;
+  if(!S.songsLoaded){box.innerHTML=`<div class="panel"><div class="empty">読み込み中…</div></div>`;return}
+  if(!S.songs.size){box.innerHTML=noSongs();return}
+  let all=rows();
+  const gs=[...new Set(all.map(r=>r.charter).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));
+  const g=$("#charter");
+  const sig=gs.join("|");
+  if(g&&g.dataset.sig!==sig){g.dataset.sig=sig;if(S.charter&&!gs.includes(S.charter))S.charter="";
+    g.innerHTML=`<option value="">すべての作譜者</option>`+gs.map(x=>`<option value="${esc(x)}"${x===S.charter?" selected":""}>${esc(x)}</option>`).join("")}
+  const q=S.q.trim().toLowerCase();
+  all=all.filter(r=>(!q||(r.title+" "+r.artist+" "+r.charter).toLowerCase().includes(q))&&(!S.charter||r.charter===S.charter)&&(!S.unplayed||r.ex==null));
+  const cmp={
+    "level-desc":(a,b)=>b.level-a.level||a.title.localeCompare(b.title,"ja"),
+    "level-asc":(a,b)=>a.level-b.level||a.title.localeCompare(b.title,"ja"),
+    "title":(a,b)=>a.title.localeCompare(b.title,"ja"),
+    "ach-desc":(a,b)=>(b.ach??-1)-(a.ach??-1),
+    "rate-desc":(a,b)=>(b.rate??-1)-(a.rate??-1)}[S.sort];
+  all.sort(cmp);
+  if(!all.length){box.innerHTML=`<div class="panel"><div class="empty"><b>該当する曲がありません</b>条件を変えてください。</div></div>`;return}
+  const shown=all.slice(0,S.show);
+  let h=`<div class="tablewrap"><table><thead><tr><th>曲</th><th class="n">定数</th><th class="n">達成率</th><th class="n">レート</th></tr></thead><tbody>`;
+  for(const r of shown){
+    const open=S.open===r.id;
+    h+=`<tr class="row${open?" open":""}" data-id="${esc(r.id)}" tabindex="0" aria-expanded="${open}"><td class="t">${esc(r.title)}<small>${esc([r.artist,r.diff,r.charter?"作譜: "+r.charter:""].filter(Boolean).join(" ・ "))}</small></td><td class="n">${r.level.toFixed(1)}</td><td class="n">${r.ach==null?`<span class="muted">—</span>`:pct(r.ach)+`<span class="pill${r.ach>=AAA?" hi":""}">${gradeOf(r.ach)}</span><small style="display:block;color:var(--muted);font-size:11px">EX ${fmt(r.ex)}</small>`}${r.lamp?`<span class="pill lamp-${r.lamp}">${LAMP_SHORT[r.lamp]}</span>`:""}</td><td class="n">${r.rate==null?`<span class="muted">—</span>`:r.rate.toFixed(2)+bonusTag(r.bonus)}</td></tr>`;
+    if(open)h+=`<tr><td colspan="4">${editorHTML(r)}</td></tr>`;
+  }
+  h+=`</tbody></table></div>`;
+  if(all.length>shown.length)h+=`<div style="text-align:center;margin-top:12px"><button class="btn" id="more">さらに表示（残り${all.length-shown.length}曲）</button></div>`;
+  box.innerHTML=h;
+}
+function editorHTML(r){
+  const can=!!S.uid&&!!S.db&&r.notes>0;
+  const dis=can?"":" disabled";
+  return `<form class="editor" data-id="${esc(r.id)}" novalidate>
+    <label>良（×2点）<input id="ed-pg" inputmode="numeric" autocomplete="off" placeholder="例: 1180" value="${r.pg==null?"":fmt(r.pg)}"${dis}></label>
+    <label>可（×1点）<input id="ed-gr" inputmode="numeric" autocomplete="off" placeholder="例: 42" value="${r.gr==null?"":fmt(r.gr)}"${dis}></label>
+    <label>クリア状況<select id="ed-lamp"${dis}>${Object.keys(LAMPS).map(k=>`<option value="${k}"${r.lamp===k?" selected":""}>${LAMPS[k]}</option>`).join("")}</select></label>
+    <div class="prev" id="ed-prev"></div>
+    <div class="acts">
+      ${can?`<button class="btn primary" type="submit">保存</button>`:""}
+      <button class="btn" type="button" data-act="close">閉じる</button>
+      ${S.uid&&S.db&&r.ex!=null?`<button class="btn danger" type="button" data-act="delscore">記録を消す</button>`:""}
+      ${S.isAdmin?`<button class="btn danger" type="button" data-act="delsong">${S.delArm===r.id?"もう一度押すと曲を削除":"曲を削除"}</button>`:""}
+    </div></form>`;
+}
+function parseCount(v,optional){
+  const t=zen(v).replace(/[,\s]/g,"");
+  if(t==="")return optional?0:null;
+  return /^\d+$/.test(t)?+t:null;
+}
+function judge(s){
+  const n=+s.notes||0,pg=parseCount($("#ed-pg").value,false),gr=parseCount($("#ed-gr").value,true);
+  if(pg==null||gr==null||!(n>0)||pg+gr>n)return {n,pg,gr,ok:false};
+  return {n,pg,gr,miss:n-pg-gr,ex:pg*2+gr,ok:true};
+}
+/* 不可0ならフルコンボ、可も0なら全良を自動選択。条件を外れたフルコンボ/全良はクリアに下げる */
+function autoLamp(){
+  const f=$(".editor"),sel=$("#ed-lamp");if(!f||!sel)return;
+  const song=S.songs.get(f.dataset.id);if(!song)return;
+  const j=judge(song);if(!j.ok)return;
+  if(j.miss===0)sel.value=j.gr===0?"ap":"fc";
+  else if(sel.value==="fc"||sel.value==="ap")sel.value="clear";
+}
+function updatePrev(){
+  const f=$(".editor");if(!f)return;
+  const s=S.songs.get(f.dataset.id),p=$("#ed-prev");
+  if(!p||!s)return;
+  const n=+s.notes||0;
+  if(!(n>0)){p.innerHTML=`<span style="color:var(--bad)">この曲は総ノーツ数が未登録です。管理者がCSVに総ノーツ数を入れてください。</span>`;return}
+  if($("#ed-pg").value.trim()===""){p.innerHTML=`総ノーツ ${fmt(n)}（EXスコア最大 ${fmt(n*2)}）。良と可の数を入れると、不可・達成率・レートが出ます。`;return}
+  const j=judge(s);
+  if(!j.ok){p.innerHTML=`<span style="color:var(--bad)">良と可は0以上の整数で、合計が総ノーツ数 ${fmt(n)} 以内になるように入力してください。</span>`;return}
+  const a=j.ex/(2*n),b=bonusOf(n,j.pg,j.gr);
+  p.innerHTML=`不可 ${fmt(j.miss)} ・ EXスコア ${fmt(j.ex)} / ${fmt(n*2)}<br>達成率 <b>${pct(a)}</b> ・ ランク <b>${gradeOf(a)}</b> ・ 曲レート <b>${rateOf(+s.level||0,a,b).toFixed(2)}</b>${b?` ・ ボーナス <b>+${b.toFixed(1)}</b>（${b===2?"全良":"不可0"}）`:""}`;
+}
+
+/* admin tab */
+const TEMPLATE="\uFEFF曲名,アーティスト,定数,総ノーツ数,作譜者,難易度\nサンプル曲A,Artist A,12.5,1234,Charter A,EXPERT\nサンプル曲B,Artist B,13.8,1820,Charter B,MASTER\nサンプル曲C,Artist C,9.0,780,Charter A,ADVANCED\n";
+function renderAdminShell(){
+  $("#view").innerHTML=`<div class="panel">
+    <h2>曲一覧のアップロード</h2>
+    <p class="muted" style="margin:0;font-size:14px">1行目に列名を書いたCSVを読み込みます。必須列は <code>曲名</code> <code>定数</code> <code>総ノーツ数</code>。任意で <code>アーティスト</code> <code>作譜者</code> <code>難易度</code>（英語の title / level / notes / artist / charter / difficulty も可）。曲名と難易度が同じ行は同じ曲として更新されます。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="CSVファイル" style="width:auto;max-width:100%">
+      ${S.dl?`<button class="btn" id="tpl" type="button">テンプレートを保存</button>`:""}
+    </div>
+    <textarea id="csv-text" placeholder="またはここにCSV（Excelからコピーした表も可）を貼り付け" aria-label="CSVの内容"></textarea>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="merge" checked> 追加・更新（CSVにない曲は残す）</label>
+      <label><input type="radio" name="mode" value="replace"> 置き換え（CSVにない曲を削除）</label>
+    </div>
+    <div id="csv-prev" class="muted" style="font-size:14px">CSVを選ぶと内容を確認できます。</div>
+    <div><button class="btn primary" id="import" type="button" disabled>取り込む</button> <span id="import-state" class="muted" style="font-size:14px"></span></div>
+    <div id="review"></div>
+  </div>
+  <div class="panel" id="admin-stats"></div>
+  <div class="panel" id="admin-players"></div>`;
+  renderAdminStats();
+  renderAdminPlayers();
+  if(S.csv)$("#csv-text").value=S.csv;
+  if(S.csv)previewCSV();
+  renderReview();
+}
+function renderAdminPlayers(){
+  const b=$("#admin-players");if(!b)return;
+  const list=[...S.players.entries()].map(([id,p])=>({id,name:String(p&&p.name||"（名前なし）"),rate:+(p&&p.rate)||0,played:+(p&&p.played)||0})).sort((a,c)=>c.rate-a.rate);
+  b.innerHTML=`<h2>参加者</h2><p class="muted" style="margin:0;font-size:14px">ランキングに載っているプレイヤーです。名前が不適切な場合などに、ランキングから削除できます（本人が名前を登録し直すと再び載ります）。</p>`+(list.length?`<div class="tablewrap"><table><thead><tr><th>プレイヤー</th><th class="n">レート</th><th class="n">登録曲数</th><th></th></tr></thead><tbody>${list.map(x=>`<tr><td class="t">${esc(x.name)}${x.id===S.uid?` <span class="pill hi">あなた</span>`:""}</td><td class="n">${x.rate.toFixed(2)}</td><td class="n">${x.played}</td><td class="n"><button class="btn danger" type="button" data-pdel="${esc(x.id)}">${S.pdelArm===x.id?"もう一度押すと削除":"削除"}</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">まだ参加者がいません</div>`);
+}
+function renderAdminStats(){
+  const b=$("#admin-stats");if(!b)return;
+  b.innerHTML=`<h2>現在の曲表</h2><div class="stat"><span>登録されている曲</span><b>${S.songs.size}曲</b></div>${S.dl?`<div><button class="btn" id="export-csv" type="button"${S.songs.size?"":" disabled"}>現在の曲表をCSVで保存</button></div>`:""}<p class="muted" style="margin:0;font-size:14px">曲ごとの削除は「曲一覧」で曲を開いて行えます。置き換えで削除した曲のスコアは、同じ曲を再登録すると復活します。</p>`;
+}
+
+/* CSV */
+function parseCSV(text){
+  text=text.replace(/^﻿/,"");
+  const first=text.split(/\r?\n/,1)[0]||"";
+  const d=first.split("\t").length>first.split(",").length?"\t":",";
+  const out=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(f);out.push(row);row=[];f=""}
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);out.push(row)}
+  return out.filter(r=>r.some(x=>x.trim()!==""));
+}
+const COLS={title:["title","曲名","曲","name","楽曲名"],artist:["artist","アーティスト","作曲者","artist/作曲者"],level:["level","定数","レベル","const","constant"],notes:["notes","総ノーツ数","総ノーツ","ノーツ数","ノーツ","totalnotes","total notes"],charter:["charter","作譜者","作譜","譜面作者","譜面制作者","designer"],diff:["difficulty","難易度","diff","譜面"]};
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h}
+function songId(title,diff){const k=title+"\u0001"+diff;return "s"+fnv(k).toString(36)+fnv(k.split("").reverse().join("")).toString(36)}
+function buildSongs(text){
+  const res={songs:new Map(),errors:[],fatal:null};
+  const t=parseCSV(text);
+  if(t.length<2){res.fatal="ヘッダー行とデータ行が必要です。";return res}
+  const head=t[0].map(h=>h.trim().toLowerCase());
+  const idx={};
+  for(const k in COLS)idx[k]=head.findIndex(h=>COLS[k].includes(h));
+  if(idx.title<0||idx.level<0||idx.notes<0){res.fatal="1行目に「曲名」「定数」「総ノーツ数」の列が見つかりません。";return res}
+  for(let i=1;i<t.length;i++){
+    const r=t[i],get=k=>idx[k]>=0?(r[idx[k]]||"").trim():"";
+    const title=get("title"),lv=parseFloat(zen(get("level"))),nt=parseInt(zen(get("notes")).replace(/,/g,""),10);
+    if(!title){res.errors.push(`${i+1}行目: 曲名が空です`);continue}
+    if(!isFinite(lv)||lv<0||lv>40){res.errors.push(`${i+1}行目: 「${title}」の定数が数値ではありません`);continue}
+    if(!(nt>0)){res.errors.push(`${i+1}行目: 「${title}」の総ノーツ数が1以上の整数ではありません`);continue}
+    const song={title,notes:nt,artist:get("artist"),charter:get("charter"),diff:get("diff"),level:Math.round(lv*100)/100};
+    res.songs.set(songId(title,song.diff),song);
+  }
+  return res;
+}
+function diffSongs(built,mode){
+  let add=0,upd=0,same=0,del=0;
+  built.songs.forEach((s,id)=>{
+    const o=S.songs.get(id);
+    if(!o)add++;
+    else if(o.title===s.title&&(o.artist||"")===s.artist&&(o.charter||"")===s.charter&&(o.diff||"")===s.diff&&+o.level===s.level&&+o.notes===s.notes)same++;
+    else upd++;
+  });
+  if(mode==="replace")S.songs.forEach((_,id)=>{if(!built.songs.has(id))del++});
+  return {add,upd,same,del};
+}
+function mode(){const r=document.querySelector('input[name="mode"]:checked');return r?r.value:"merge"}
+function previewCSV(){
+  const text=$("#csv-text").value;S.csv=text;
+  const box=$("#csv-prev"),btn=$("#import");
+  if(!text.trim()){box.textContent="CSVを選ぶと内容を確認できます。";btn.disabled=true;return}
+  const b=buildSongs(text);
+  if(b.fatal){box.innerHTML=`<span style="color:var(--bad)">${esc(b.fatal)}</span>`;btn.disabled=true;return}
+  const d=diffSongs(b,mode());
+  const sample=[...b.songs.values()].slice(0,5);
+  box.innerHTML=`<b style="color:var(--fg)">${b.songs.size}曲</b>を読み込みました（新規 ${d.add} ・ 内容が違う曲 ${d.upd} ・ 変更なし ${d.same}${d.del?` ・ 削除 ${d.del}`:""}）。${d.upd?`<br>内容が違う曲は、取り込むときに1曲ずつ置き換えるか確認します（まとめて置き換えることもできます）。`:""}
+    <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>曲名</th><th>難易度</th><th class="n">定数</th><th class="n">総ノーツ</th></tr></thead><tbody>${sample.map(s=>`<tr><td class="t">${esc(s.title)}<small>${esc([s.artist,s.charter?"作譜: "+s.charter:""].filter(Boolean).join(" ・ "))}</small></td><td>${esc(s.diff)}</td><td class="n">${s.level}</td><td class="n">${fmt(s.notes)}</td></tr>`).join("")}</tbody></table></div>
+    ${b.errors.length?`<p style="margin:8px 0 2px">取り込めない行が${b.errors.length}件あります（スキップされます）。</p><ul class="errs">${b.errors.slice(0,5).map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}`;
+  btn.disabled=!(d.add+d.upd+d.del>0)||!!S.review;
+  if(btn.disabled)box.insertAdjacentHTML("beforeend",`<p style="margin:8px 0 0">反映する変更はありません。</p>`);
+}
+async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=items[i++];await fn(k)}}))}
+let importing=false;
+function differs(o,s){return !(o.title===s.title&&(o.artist||"")===s.artist&&(o.charter||"")===s.charter&&(o.diff||"")===s.diff&&+o.level===s.level&&+o.notes===s.notes)}
+function changesOf(o,s){
+  const out=[],add=(k,a,b)=>{if(String(a)!==String(b))out.push([k,a===""?"（空）":a,b===""?"（空）":b])};
+  add("アーティスト",o.artist||"",s.artist);
+  add("定数",+o.level,s.level);
+  add("総ノーツ数",o.notes==null?"":fmt(o.notes),fmt(s.notes));
+  add("作譜者",o.charter||"",s.charter);
+  return out;
+}
+/* 曲名と難易度が同じで他の項目が違う曲は、1曲ずつ確認してから置き換える */
+async function doImport(){
+  if(importing||S.review||!S.db)return;
+  const b=buildSongs($("#csv-text").value);if(b.fatal)return;
+  const adds=[],conflicts=[];
+  b.songs.forEach((s,id)=>{
+    const o=S.songs.get(id);
+    if(!o)adds.push({id,s});
+    else if(differs(o,s)){
+      const ch=changesOf(o,s);
+      if(ch.length)conflicts.push({id,s,o,ch});else adds.push({id,s});
+    }
+  });
+  const dels=[];
+  if(mode()==="replace")S.songs.forEach((_,id)=>{if(!b.songs.has(id))dels.push(id)});
+  if(!conflicts.length){await runImport(adds,dels);return}
+  S.review={adds,conflicts,dels,idx:0,pick:[]};
+  const btn=$("#import");if(btn)btn.disabled=true;
+  renderReview();
+  const rv=$("#review");if(rv&&rv.scrollIntoView)rv.scrollIntoView({block:"nearest"});
+}
+function renderReview(){
+  const box=$("#review");if(!box)return;
+  const R=S.review;
+  if(!R){box.innerHTML="";return}
+  const c=R.conflicts[R.idx],n=R.conflicts.length,left=n-R.idx;
+  box.innerHTML=`<div class="review" role="group" aria-label="置き換えの確認">
+    <div class="eyebrow">同じ曲名で内容が違います ・ ${R.idx+1} / ${n}</div>
+    <h3 style="font-size:16px;overflow-wrap:anywhere">${esc(c.s.title)}${c.s.diff?` <span class="pill">${esc(c.s.diff)}</span>`:""}</h3>
+    <div class="tablewrap"><table><thead><tr><th>項目</th><th>現在の登録</th><th>CSVの内容</th></tr></thead><tbody>${c.ch.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td><b>${esc(x[2])}</b></td></tr>`).join("")}</tbody></table></div>
+    ${c.ch.some(x=>x[0]==="総ノーツ数")?`<p class="sub" style="margin:0">総ノーツ数が変わると、登録済みのスコアの達成率も変わります。</p>`:""}
+    <div class="rv-acts">
+      <button class="btn primary" type="button" data-rv="replace">置き換える</button>
+      <button class="btn" type="button" data-rv="keep">置き換えない</button>
+    </div>
+    ${left>1?`<div class="rv-acts">
+      <button class="btn" type="button" data-rv="replace-all">残り${left}曲をまとめて置き換える</button>
+      <button class="btn" type="button" data-rv="keep-all">残り${left}曲をまとめて置き換えない</button>
+    </div>`:""}
+    <div><button class="btn danger" type="button" data-rv="cancel">取り込みを中止</button></div>
+  </div>`;
+}
+async function reviewAct(act){
+  const R=S.review;if(!R)return;
+  if(act==="cancel"){S.review=null;renderReview();if($("#csv-text"))previewCSV();toast("取り込みを中止しました");return}
+  if(act==="replace")R.pick.push(R.conflicts[R.idx]);
+  else if(act==="replace-all"){R.pick.push(...R.conflicts.slice(R.idx));R.idx=R.conflicts.length-1}
+  else if(act==="keep-all")R.idx=R.conflicts.length-1;
+  R.idx++;
+  if(R.idx<R.conflicts.length){renderReview();return}
+  S.review=null;renderReview();
+  await runImport(R.adds.concat(R.pick.map(x=>({id:x.id,s:x.s}))),R.dels);
+}
+async function runImport(jobs,dels){
+  if(importing||!S.db)return;
+  importing=true;
+  const btn=$("#import")||{},st=$("#import-state")||{};btn.disabled=true;
+  const total=jobs.length+dels.length;let done=0,fail=0,lastErr="";
+  const tick=()=>{st.textContent=`${done+fail} / ${total}`};
+  tick();
+  const run=async fn=>{try{await fn()}catch(e){fail++;lastErr=(e&&e.code)||"error";tick();return}done++;tick()};
+  await pool(jobs,4,j=>run(()=>S.db.doc("songs/"+j.id).set({...j.s,updatedAt:Date.now()})));
+  await pool(dels,4,id=>run(()=>S.db.doc("songs/"+id).delete()));
+  importing=false;
+  if(fail){
+    st.textContent="";
+    toast(lastErr==="quota_exceeded"?"保存できる件数の上限に達しました。":`${fail}件を保存できませんでした。もう一度お試しください。`);
+  }else{st.textContent="";toast(total?`${done}件を反映しました`:"反映する変更はありませんでした")}
+  if($("#csv-text"))previewCSV();
+}
+
+/* ---- events ---- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-tab]");
+  if(t){setTab(t.dataset.tab);return}
+  const row=e.target.closest(".row");
+  if(row&&S.tab==="songs"){
+    const id=row.dataset.id;S.open=S.open===id?null:id;S.delArm=null;renderSongsList();
+    if(S.open){const i=$("#ed-pg");if(i){i.focus();updatePrev()}}
+    return;
+  }
+  const dp=e.target.closest("[data-pdel]");
+  if(dp&&S.isAdmin&&S.db){
+    const pid=dp.dataset.pdel;
+    if(S.pdelArm!==pid){S.pdelArm=pid;renderAdminPlayers();return}
+    try{await S.db.doc("players/"+pid).delete();toast("ランキングから削除しました")}catch(err){toast("削除できませんでした。")}
+    S.pdelArm=null;renderAdminPlayers();return;
+  }
+  const rv=e.target.closest("[data-rv]");
+  if(rv&&S.review){reviewAct(rv.dataset.rv);return}
+  const a=e.target.closest("[data-act]");
+  if(a){
+    const f=a.closest(".editor"),id=f&&f.dataset.id;
+    if(a.dataset.act==="close"){S.open=null;S.delArm=null;renderSongsList()}
+    else if(a.dataset.act==="delscore"&&S.db&&S.uid){
+      try{await S.db.doc(`data/users/${S.uid}/${id}`).delete();toast("記録を消しました");S.open=null;renderSongsList()}
+      catch(err){toast("消せませんでした。もう一度お試しください。")}
+    }else if(a.dataset.act==="delsong"&&S.db){
+      if(S.delArm!==id){S.delArm=id;renderSongsList();return}
+      try{await S.db.doc("songs/"+id).delete();toast("曲を削除しました");S.open=null;S.delArm=null}
+      catch(err){toast("削除できませんでした。")}
+    }
+    return;
+  }
+  if(e.target.id==="auth-toggle"){S.authMode=S.authMode==="signup"?"login":"signup";renderTab();return}
+  if(e.target.id==="logout"){await window.CBK.signOut();location.reload();return}
+  if(e.target.id==="more"){S.show+=100;renderSongsList()}
+  if(e.target.id==="import")doImport();
+  if(e.target.id==="export-csv"&&S.dl){
+    const q=v=>{v=String(v==null?"":v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const list=[...S.songs.values()].sort((a,b)=>a.title.localeCompare(b.title,"ja")||String(a.diff||"").localeCompare(String(b.diff||"")));
+    const csv="\uFEFF"+["曲名,アーティスト,定数,総ノーツ数,作譜者,難易度"].concat(list.map(x=>[x.title,x.artist,x.level,x.notes,x.charter,x.diff].map(q).join(","))).join("\r\n")+"\r\n";
+    try{await S.dl.save({filename:"曲表.csv",data:csv});toast(`${list.length}曲を保存しました`)}
+    catch(err){if(!err||err.code!=="declined")toast("この画面では保存できません。")}
+    return;
+  }
+  if(e.target.id==="tpl"&&S.dl){
+    try{await S.dl.save({filename:"曲表テンプレート.csv",data:TEMPLATE});toast("保存しました")}
+    catch(err){if(!err||err.code!=="declined")toast("この画面では保存できません。")}
+  }
+});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("row")){e.preventDefault();e.target.click()}
+});
+document.addEventListener("input",e=>{
+  const id=e.target.id;
+  if(id==="q"){S.q=e.target.value;S.show=100;renderSongsList()}
+  else if(id==="ed-pg"||id==="ed-gr"){autoLamp();updatePrev()}
+  else if(id==="pname")S.nameDraft=e.target.value;
+  else if(id==="csv-text"){clearTimeout(input.h);input.h=setTimeout(previewCSV,250)}
+});
+function input(){}
+document.addEventListener("change",e=>{
+  const id=e.target.id;
+  if(id==="charter"){S.charter=e.target.value;S.show=100;renderSongsList()}
+  else if(id==="sort"){S.sort=e.target.value;renderSongsList()}
+  else if(id==="unplayed"){S.unplayed=e.target.checked;S.show=100;renderSongsList()}
+  else if(id==="ed-lamp")updatePrev();
+  else if(e.target.name==="mode")previewCSV();
+  else if(id==="csv-file"){
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      let txt=String(rd.result||"");
+      $("#csv-text").value=txt;previewCSV();
+    };
+    rd.readAsText(f,"utf-8");
+  }
+});
+document.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(e.target.id==="authform"){doAuth();return}
+  if(e.target.id==="nameform"){saveName();return}
+  const f=e.target.closest(".editor");if(!f||!S.db||!S.uid)return;
+  const id=f.dataset.id,song=S.songs.get(id),j=song?judge(song):{ok:false};
+  if(!j.ok){toast("良と可を確認してください（合計は総ノーツ数以内）");$("#ed-pg").focus();return}
+  try{
+    await S.db.doc(`data/users/${S.uid}/${id}`).set({pg:j.pg,gr:j.gr,ex:j.ex,lamp:$("#ed-lamp").value,updatedAt:Date.now()});
+    toast("保存しました");S.open=null;renderSongsList();
+  }catch(err){
+    toast(err&&err.code==="invalid_argument"?"保存する権限がありません。管理者に権限を確認してください。":"保存できませんでした。もう一度お試しください。");
+  }
+});
+function setTab(t){
+  if(!TABS().some(x=>x[0]===t))t="rate";
+  S.tab=t;S.open=null;
+  try{if(location.hash!=="#"+t)history.replaceState(null,"","#"+t)}catch(e){}
+  renderTab();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&h!==S.tab&&["rate","songs","rank","admin"].includes(h))setTab(h)});
+
+/* ---- boot ---- */
+{const h=location.hash.slice(1);if(["rate","songs","rank","admin"].includes(h))S.tab=h}
+renderTab();
+(async function init(){
+  try{
+    const env=await window.CBK.connect();
+    S.db=env.db;S.dl=env.dl;S.uid=env.uid;S.isAdmin=!!env.isAdmin;S.cfgMissing=!!env.cfgMissing;
+  }catch(e){}
+  S.ready=true;
+  if(S.tab==="admin"&&!S.isAdmin)S.tab="rate";
+  if(!S.db){S.songsLoaded=true;renderTab();return}
+  const fin=snap=>snap.metadata?!snap.metadata.fromCache:true;
+  S.db.collection("songs").onSnapshot(snap=>{
+    S.songs=new Map(snap.docs.map(d=>[d.id,d.data()]));S.songsLoaded=true;S.songsDef=fin(snap);schedule();
+  },err=>{S.songsLoaded=true;schedule()});
+  S.db.collection("players").orderBy("rate","desc").limit(200).onSnapshot(snap=>{
+    S.players=new Map(snap.docs.map(d=>[d.id,d.data()]));S.playersLoaded=true;schedule();
+  },err=>{S.playersLoaded=true;schedule()});
+  if(S.uid){
+    S.db.collection("data/users/"+S.uid).onSnapshot(snap=>{
+      S.scores=new Map(snap.docs.map(d=>[d.id,d.data()]));S.scoresLoaded=true;S.scoresDef=fin(snap);schedule();
+    },err=>{});
+    S.db.doc("players/"+S.uid).onSnapshot(snap=>{
+      S.myPlayer=snap.exists?snap.data():null;S.myLoaded=true;schedule();
+    },err=>{S.myLoaded=true;schedule()});
+  }
+  renderTab();
+})();
+})();
+</script>
+
+</body></html>
